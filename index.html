@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skandia Wealth Auditor Pro - Ingeniería Financiera</title>
+    
+    <!-- Librerías Externas via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prop-types@15.8.1/prop-types.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.23.10/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        // Fix para compatibilidad de Recharts con React 18 en entorno UMD
+        window.React = React;
+        window.ReactDOM = ReactDOM;
+        if (window.React && !window.React.ForwardRef) {
+            window.React.ForwardRef = window.React.forwardRef;
+        }
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/recharts@2.10.3/umd/Recharts.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020408;
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.2);
+            border-radius: 10px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #10b981;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #1e293b;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+        const { 
+            ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
+            CartesianGrid, Tooltip, Legend, Cell 
+        } = window.Recharts || {};
+
+        // --- ICONOS SVG ---
+        const Icon = ({ name, size = 16, className = "" }) => {
+            const icons = {
+                brain: (
+                    <>
+                        <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z"/>
+                        <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z"/>
+                    </>
+                ),
+                wallet: (
+                    <>
+                        <rect width="20" height="14" x="2" y="5" rx="2"/>
+                        <path d="M16 11h.01"/><path d="M22 13h-4"/>
+                    </>
+                ),
+                coins: (
+                    <>
+                        <circle cx="8" cy="8" r="6"/>
+                        <path d="M18.09 10.37A6 6 0 1 1 10.34 18.06"/>
+                        <path d="M7 6h1v4"/><path d="M17 22v-2"/><path d="M21 18h-2"/>
+                    </>
+                ),
+                shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>,
+                alert: (
+                    <>
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                        <path d="M12 9v4"/><path d="M12 17h.01"/>
+                    </>
+                ),
+                rocket: (
+                    <>
+                        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+                        <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+                    </>
+                ),
+                scale: (
+                    <>
+                        <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h18"/>
+                    </>
+                ),
+                siren: (
+                    <>
+                        <path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21h14"/><path d="m18 5 1.5-1.5"/><path d="m6 5-1.5-1.5"/><path d="M12 2v1"/>
+                    </>
+                )
+            };
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {icons[name]}
+                </svg>
+            );
+        };
+
+        const App = () => {
+            const [edad, setEdad] = useState(30);
+            const [ingresoMensual, setIngresoMensual] = useState(60000);
+            const [tasaRendimiento, setTasaRendimiento] = useState(10);
+            const [porcentajeRescate, setPorcentajeRescate] = useState(50);
+            const [plazoPlan, setPlazoPlan] = useState(25);
+            const [edadRetiro, setEdadRetiro] = useState(65);
+            const [reinvertirFiscal, setReinvertirFiscal] = useState(true);
+
+            // GASTOS
+            const [rentaHipoteca, setRentaHipoteca] = useState(15000);
+            const [auto, setAuto] = useState(7000);
+            const [colegiaturas, setColegiaturas] = useState(5000);
+            const [gasolina, setGasolina] = useState(3500);
+            const [msi, setMsi] = useState(3000);
+            const [oxxo, setOxxo] = useState(1000);
+            const [finesSemana, setFinesSemana] = useState(6000);
+            const [otrosGastos, setOtrosGastos] = useState(4000);
+
+            // COBERTURAS
+            const [vidaActual, setVidaActual] = useState(0);
+            const [invalidezActual, setInvalidezActual] = useState(0);
+            const [retiroGarantizado, setRetiroGarantizado] = useState(0);
+            const [fondoEmergencia, setFondoEmergencia] = useState(0);
+            const [catastroficasActual, setCatastroficasActual] = useState(0);
+
+            const gastosTotales = useMemo(() => rentaHipoteca + auto + colegiaturas + gasolina + msi + oxxo + finesSemana + otrosGastos, 
+                [rentaHipoteca, auto, colegiaturas, gasolina, msi, oxxo, finesSemana, otrosGastos]);
+
+            const excedenteMensual = Math.max(0, ingresoMensual - gastosTotales);
+            const inversionMensual = Math.max(1500, (excedenteMensual * (porcentajeRescate / 100)));
+
+            const ideales = useMemo(() => {
+                const anual = ingresoMensual * 12;
+                return {
+                    vida: anual * 7,
+                    invalidez: anual * 7,
+                    retiro: (anual * 20) * 3,
+                    emergencia: gastosTotales * 6,
+                    catastroficas: 2500000
+                };
+            }, [ingresoMensual, gastosTotales]);
+
+            const financialData = useMemo(() => {
+                const tasaMensual = Math.pow(1 + (tasaRendimiento / 100), 1 / 12) - 1;
+                const mesesTotal = (edadRetiro - edad) * 12;
+                const mesesAportacion = plazoPlan * 12;
+                
+                let bucketPropio = 0, bucketMes13 = 0, bucketFiscal = 0, bucketBono1 = 0;
+                let nomPropio = 0, nomMes13 = 0, nomFiscal = 0, nomBono1 = 0;
+                let proyeccion = [];
+
+                for (let mes = 1; mes <= mesesTotal; mes++) {
+                    const year = Math.ceil(mes / 12);
+                    const aportando = mes <= mesesAportacion;
+                    
+                    if (aportando) {
+                        bucketPropio += inversionMensual;
+                        nomPropio += inversionMensual;
+                        
+                        if (mes % 12 === 0) {
+                            if (year >= 10) { 
+                                bucketMes13 += inversionMensual; 
+                                nomMes13 += inversionMensual; 
+                            }
+                            const baseFiscalAnual = year >= 10 ? (inversionMensual * 13) : (inversionMensual * 12);
+                            const devolucion = baseFiscalAnual * 0.20;
+                            nomFiscal += devolucion;
+                            if (reinvertirFiscal) bucketFiscal += devolucion;
+                        }
+                    }
+                    
+                    const r = 1 + tasaMensual;
+                    bucketPropio *= r; bucketMes13 *= r; bucketFiscal *= r; bucketBono1 *= r;
+
+                    if (!aportando && mes % 12 === 0) {
+                        const totalAct = bucketPropio + bucketMes13 + bucketFiscal + bucketBono1;
+                        const bonoA = totalAct * 0.01;
+                        bucketBono1 += bonoA;
+                        nomBono1 += bonoA;
+                    }
+
+                    if (mes % 12 === 0) {
+                        proyeccion.push({
+                            age: edad + (mes / 12),
+                            propio: Math.round(bucketPropio),
+                            mes13: Math.round(bucketMes13),
+                            fiscal: Math.round(bucketFiscal),
+                            bono1: Math.round(bucketBono1),
+                            total: Math.round(bucketPropio + bucketMes13 + bucketFiscal + bucketBono1)
+                        });
+                    }
+                }
+
+                const totalFinal = bucketPropio + bucketMes13 + bucketFiscal + bucketBono1;
+                return { 
+                    proyeccion, totalFinal, pensionMensual: (totalFinal * 0.0056) / 3,
+                    nominales: { propio: nomPropio, mes13: nomMes13, fiscal: nomFiscal, bono1: nomBono1 },
+                    futuros: { propio: bucketPropio, mes13: bucketMes13, fiscal: bucketFiscal, bono1: bucketBono1 },
+                    sumaAsegurada: Math.min(2000000, (inversionMensual / 1500) * 500000)
+                };
+            }, [edad, inversionMensual, tasaRendimiento, plazoPlan, edadRetiro, reinvertirFiscal]);
+
+            const gaps = useMemo(() => {
+                const vidaLogrado = vidaActual + financialData.sumaAsegurada;
+                const retiroLogrado = retiroGarantizado + financialData.totalFinal;
+                return {
+                    vida: { ideal: ideales.vida, logrado: vidaLogrado, falta: Math.max(0, ideales.vida - vidaLogrado) },
+                    invalidez: { ideal: ideales.invalidez, logrado: invalidezActual + financialData.sumaAsegurada, falta: Math.max(0, ideales.invalidez - (invalidezActual + financialData.sumaAsegurada)) },
+                    cat: { ideal: ideales.catastroficas, logrado: catastroficasActual, falta: Math.max(0, ideales.catastroficas - catastroficasActual) },
+                    retiro: { ideal: ideales.retiro, logrado: retiroLogrado, falta: Math.max(0, ideales.retiro - retiroLogrado) }
+                };
+            }, [ideales, vidaActual, invalidezActual, retiroGarantizado, catastroficasActual, financialData]);
+
+            const formatMXN = (val) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(val);
+
+            if (!AreaChart) return <div className="min-h-screen flex items-center justify-center text-white">Cargando motor financiero...</div>;
+
+            return (
+                <div className="min-h-screen p-4 lg:p-10 custom-scrollbar overflow-y-auto bg-[#020408]">
+                    <div className="max-w-7xl mx-auto">
+                        
+                        {/* HEADER */}
+                        <header className="flex flex-col lg:flex-row justify-between items-center mb-12 gap-8 border-b border-white/5 pb-10">
+                            <div className="flex items-center gap-6">
+                                <div className="p-5 bg-emerald-500/10 rounded-[2rem] border border-emerald-500/20 shadow-lg shadow-emerald-900/10">
+                                    <Icon name="brain" size={48} className="text-emerald-400" />
+                                </div>
+                                <div>
+                                    <h1 className="text-4xl lg:text-5xl font-black tracking-tight text-white uppercase leading-none">Wealth <span className="text-emerald-500 font-extralight italic">Auditor Pro</span></h1>
+                                    <p className="text-[10px] text-emerald-400 font-black uppercase tracking-[0.4em] mt-3">Ingeniería Financiera de Alto Impacto</p>
+                                </div>
+                            </div>
+                            <div className="bg-slate-950 p-6 rounded-[2rem] border border-white/10 text-center shadow-2xl min-w-[200px]">
+                                <p className="text-[10px] text-slate-500 font-black uppercase mb-1">Calidad de Vida Futura</p>
+                                <p className={`text-4xl font-black ${((gaps.retiro.logrado / gaps.retiro.ideal) * 100) > 60 ? 'text-emerald-400' : 'text-rose-500'}`}>
+                                    {Math.min(100, (gaps.retiro.logrado / gaps.retiro.ideal) * 100).toFixed(1)}%
+                                </p>
+                            </div>
+                        </header>
+
+                        {/* SECCIÓN 1: PERFIL Y FLUJO */}
+                        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 mb-12">
+                            <div className="lg:col-span-4 bg-slate-900/40 border border-white/10 p-8 rounded-[3rem] shadow-xl space-y-6">
+                                <h3 className="text-xs font-black text-emerald-400 uppercase tracking-widest mb-8 flex items-center gap-3"><Icon name="brain" size={18}/> Perfil General</h3>
+                                <InputBox label="Edad Actual" value={edad} setter={setEdad} isCurrency={false} icon={<Icon name="brain" size={14}/>} />
+                                <InputBox label="Ingreso Neto Mensual" value={ingresoMensual} setter={setIngresoMensual} highlight icon={<Icon name="coins" size={14}/>} />
+                                <div className="pt-6 border-t border-white/5 space-y-6">
+                                    <p className="text-[10px] font-black text-slate-600 uppercase tracking-[0.3em]">Coberturas Existentes</p>
+                                    <InputBox label="S.A. Vida Actual" value={vidaActual} setter={setVidaActual} />
+                                    <InputBox label="S.A. Invalidez Actual" value={invalidezActual} setter={setInvalidezActual} />
+                                    <InputBox label="Fondo Catástrofes" value={catastroficasActual} setter={setCatastroficasActual} icon={<Icon name="siren" size={14}/>}/>
+                                </div>
+                            </div>
+
+                            <div className="lg:col-span-8 bg-slate-900/40 border border-white/10 p-8 rounded-[3rem] shadow-xl">
+                                <h3 className="text-xs font-black text-emerald-400 uppercase tracking-widest mb-8 flex items-center gap-3"><Icon name="wallet" size={18}/> Auditoría de Flujo Real</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-6">
+                                    <InputBox label="Vivienda" value={rentaHipoteca} setter={setRentaHipoteca} />
+                                    <InputBox label="Auto" value={auto} setter={setAuto} />
+                                    <InputBox label="Gasolina" value={gasolina} setter={setGasolina} />
+                                    <InputBox label="Colegiaturas" value={colegiaturas} setter={setColegiaturas} />
+                                    <InputBox label="MSI / Créditos" value={msi} setter={setMsi} negative />
+                                    <InputBox label="Hormiga / Oxxo" value={oxxo} setter={setOxxo} />
+                                    <InputBox label="Lifestyle / Salidas" value={finesSemana} setter={setFinesSemana} />
+                                    <InputBox label="Otros" value={otrosGastos} setter={setOtrosGastos} />
+                                </div>
+                                <div className="mt-10 p-8 bg-emerald-500/5 rounded-[2rem] border border-emerald-500/20 flex flex-col md:flex-row justify-between items-center gap-10">
+                                    <div className="text-center md:text-left">
+                                        <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Excedente Mensual</p>
+                                        <p className="text-4xl font-black text-white">{formatMXN(excedenteMensual)}</p>
+                                    </div>
+                                    <div className="flex-1 w-full space-y-6">
+                                        <Slider label="Rendimiento Proyectado" value={tasaRendimiento} setter={setTasaRendimiento} min={7} max={12} suffix="%" />
+                                        <Slider label="Rescate de Excedente" value={porcentajeRescate} setter={setPorcentajeRescate} min={10} max={100} suffix="%" />
+                                        <p className="text-right text-xs font-black text-emerald-400 uppercase">Aporte Plan: {formatMXN(inversionMensual)}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* SECCIÓN 2: BRECHAS */}
+                        <section className="bg-slate-900/60 border border-white/10 p-10 rounded-[3.5rem] shadow-2xl mb-12 relative overflow-hidden group">
+                            <div className="flex justify-between items-start mb-12 relative z-10">
+                                <div><h3 className="text-3xl font-black italic tracking-tighter uppercase text-white">Auditoría de Brechas</h3><p className="text-rose-500 text-xs font-black uppercase mt-1">El vacío financiero que compromete tu seguridad</p></div>
+                                <Icon name="alert" size={48} className="text-rose-500 animate-pulse" />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
+                                <div className="space-y-10">
+                                    <GapBar label="Blindaje Fallecimiento" data={gaps.vida} />
+                                    <GapBar label="Blindaje Invalidez" data={gaps.invalidez} />
+                                    <GapBar label="Fondo Catástrofes (Salud/Accidente)" data={gaps.cat} />
+                                    <GapBar label="Meta de Retiro (Poder Adquisitivo)" data={gaps.retiro} color="emerald" />
+                                </div>
+                                <div className="bg-slate-950 p-10 rounded-[3rem] border border-white/10 text-center space-y-6 shadow-inner">
+                                    <div className="flex flex-col items-center gap-3"><Icon name="rocket" size={32} className="text-blue-400" /><h4 className="text-xl font-black italic text-white uppercase">Impacto Skandia</h4></div>
+                                    <p className="text-sm text-slate-400 font-medium leading-relaxed">Con tu ahorro mínimo de <span className="text-white font-bold">{formatMXN(inversionMensual)}</span>, activas inmediatamente:</p>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="p-5 bg-blue-500/5 rounded-2xl border border-blue-500/20 text-center"><p className="text-[10px] font-black text-blue-500 uppercase mb-1">Protección S.A.</p><p className="text-xl font-black text-white">{formatMXN(financialData.sumaAsegurada)}</p></div>
+                                        <div className="p-5 bg-emerald-500/5 rounded-2xl border border-emerald-500/20 text-center"><p className="text-[10px] font-black text-emerald-500 uppercase mb-1">Capital Meta</p><p className="text-xl font-black text-white">{formatMXN(financialData.totalFinal)}</p></div>
+                                    </div>
+                                    <div className="p-6 bg-slate-900/50 rounded-[2rem] border border-white/5">
+                                        <p className="text-[10px] font-black text-blue-400 uppercase mb-1 tracking-widest">Pensión Mensual Proyectada</p>
+                                        <p className="text-3xl font-black text-white">{formatMXN(financialData.pensionMensual)}</p>
+                                        <p className="text-[9px] text-slate-500 font-bold italic mt-2 uppercase tracking-tighter text-center">(valor reducido por el coste de vida futuro)</p>
+                                    </div>
+                                    <p className="text-[10px] text-rose-400 font-black uppercase tracking-widest">Brecha de retiro pendiente: {formatMXN(gaps.retiro.falta)}</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* SECCIÓN 3: REMEDIO Y APALANCAMIENTO */}
+                        <section className="space-y-12">
+                            <div className="bg-slate-900/40 border border-white/10 p-10 rounded-[3.5rem] shadow-2xl overflow-hidden relative">
+                                <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-8">
+                                    <div><h3 className="text-3xl font-black italic tracking-tighter text-white uppercase leading-tight">Estrategia Ascendente</h3><p className="text-slate-500 text-xs font-bold uppercase mt-1 tracking-widest">Multiplicación por Interés Compuesto</p></div>
+                                    <div className="bg-slate-950 p-2 rounded-2xl border border-white/10 flex flex-col items-center gap-2 px-6 py-2">
+                                        <p className="text-[8px] font-black text-slate-500 uppercase">Estrategia Fiscal SAT</p>
+                                        <div className="flex bg-slate-800 p-1 rounded-xl">
+                                            <button onClick={() => setReinvertirFiscal(true)} className={`px-4 py-1.5 rounded-lg text-[9px] font-black transition-all ${reinvertirFiscal ? 'bg-emerald-500 text-white shadow-lg' : 'text-slate-500'}`}>REINVERTIR</button>
+                                            <button onClick={() => setReinvertirFiscal(false)} className={`px-4 py-1.5 rounded-lg text-[9px] font-black transition-all ${!reinvertirFiscal ? 'bg-rose-500 text-white shadow-lg' : 'text-slate-500'}`}>GASTAR</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="h-[450px] w-full">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <AreaChart data={financialData.proyeccion}>
+                                            <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
+                                            <XAxis dataKey="age" stroke="#475569" fontSize={11} tickLine={false} axisLine={false} />
+                                            <YAxis stroke="#475569" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `$${(v/1000000).toFixed(1)}M`} />
+                                            <Tooltip contentStyle={{backgroundColor: '#0a101e', border: '1px solid #1e293b', borderRadius: '1.5rem'}} formatter={(v) => formatMXN(v)} />
+                                            <Legend verticalAlign="top" height={40} iconType="circle" />
+                                            <Area type="monotone" dataKey="propio" stackId="1" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.4} name="Esfuerzo Cliente" />
+                                            <Area type="monotone" dataKey="mes13" stackId="1" stroke="#10b981" fill="#10b981" fillOpacity={0.4} name="Mes 13 (Año 10+)" />
+                                            <Area type="monotone" dataKey="fiscal" stackId="1" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.4} name="Devolución SAT" />
+                                            <Area type="monotone" dataKey="bono1" stackId="1" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.4} name="Bono 1% Post-Plan" />
+                                        </AreaChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            </div>
+
+                            {/* AUDITORÍA DE APALANCAMIENTO */}
+                            <div className="bg-slate-900/60 border border-white/10 p-10 rounded-[3.5rem] shadow-2xl">
+                                <h4 className="text-[11px] font-black text-slate-500 uppercase tracking-[0.4em] mb-12 flex items-center gap-3">
+                                    <Icon name="scale" size={16} className="text-emerald-500"/> Auditoría de Apalancamiento (Nominal vs Futuro)
+                                </h4>
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                    <AuditCard label="Tu Ahorro Base" nom={financialData.nominales.propio} fut={financialData.futuros.propio} color="blue" />
+                                    <AuditCard label="Mes 13" nom={financialData.nominales.mes13} fut={financialData.futuros.mes13} color="emerald" sub="Lealtad Año 10+" />
+                                    <AuditCard label="Devolución SAT" nom={financialData.nominales.fiscal} fut={financialData.futuros.fiscal} color="amber" sub={reinvertirFiscal ? "Reinvertido" : "Efectivo"} />
+                                    <AuditCard label="Bono Lealtad 1%" nom={financialData.nominales.bono1} fut={financialData.futuros.bono1} color="indigo" sub="Post-Plan" />
+                                </div>
+                                <div className="mt-12 p-8 bg-emerald-500/5 rounded-[2.5rem] border border-emerald-500/20 flex flex-col md:flex-row items-center justify-between gap-10">
+                                    <div className="max-w-md">
+                                        <p className="text-xl text-slate-200 font-bold leading-tight flex items-center gap-3">
+                                            <Icon name="sparkles" size={24} className="text-emerald-400 shrink-0"/>
+                                            Beneficios de Regalo: <span className="text-emerald-400 font-black">{formatMXN(financialData.futuros.mes13 + financialData.futuros.fiscal + financialData.futuros.bono1)}</span>
+                                        </p>
+                                        <p className="text-xs text-slate-500 mt-3 font-medium italic leading-relaxed">Capital generado por ingeniería fiscal y bonos, sin inversión adicional de tu parte.</p>
+                                    </div>
+                                    <div className="text-center md:text-right shrink-0">
+                                        <p className="text-[10px] font-black text-slate-500 uppercase mb-2">Multiplicador de Capital</p>
+                                        <p className="text-6xl font-black text-white tracking-tighter">x{(financialData.totalFinal / financialData.nominales.propio).toFixed(1)}</p>
+                                        <p className="text-[10px] text-emerald-400 font-black uppercase mt-1 tracking-tighter">veces tu ahorro nominal</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            );
+        };
+
+        const InputBox = ({ label, value, setter, highlight, isCurrency = true, negative, icon }) => (
+            <div className="group flex flex-col gap-2">
+                <div className="flex items-center gap-2 pl-1">
+                    {icon}
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-tighter group-hover:text-slate-400 transition-colors">{label}</label>
+                </div>
+                <div className={`flex items-center bg-white/[0.04] px-5 py-4 rounded-2xl border border-white/5 focus-within:border-emerald-500/40 transition-all ${highlight ? 'bg-emerald-500/5 border-emerald-500/20' : ''} ${negative ? 'focus-within:border-rose-500/40' : ''}`}>
+                    {isCurrency && <span className="text-slate-500 text-xs font-bold mr-2">$</span>}
+                    <input type="number" value={value === 0 ? "" : value} onChange={e => setter(parseFloat(e.target.value) || 0)} className="bg-transparent text-base font-black w-full outline-none text-white appearance-none" placeholder="0" />
+                </div>
+            </div>
+        );
+
+        const Slider = ({ label, value, setter, min, max, suffix }) => (
+            <div className="space-y-3">
+                <div className="flex justify-between text-[10px] font-black text-slate-500 uppercase"><span>{label}</span><span className="text-emerald-400 text-sm font-black">{value}{suffix}</span></div>
+                <input type="range" min={min} max={max} step="1" value={value} onChange={e => setter(parseInt(e.target.value))} className="w-full h-2 bg-slate-800 rounded-full appearance-none cursor-pointer" />
+            </div>
+        );
+
+        const GapBar = ({ label, data, color = "rose" }) => {
+            const pct = (data.logrado / data.ideal) * 100;
+            const format = (v) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(v);
+            return (
+                <div className="space-y-4">
+                    <div className="flex justify-between text-[11px] font-black text-slate-400 uppercase"><span>{label}</span><span className="text-slate-600">Ideal: {format(data.ideal)}</span></div>
+                    <div className="h-5 bg-slate-900 rounded-full overflow-hidden border border-white/5 p-1"><div className={`h-full rounded-full transition-all duration-1000 ${color === 'rose' ? 'bg-gradient-to-r from-rose-700 to-rose-400' : 'bg-gradient-to-r from-emerald-700 to-emerald-400'}`} style={{ width: `${Math.min(100, pct)}%` }}></div></div>
+                    <div className="flex justify-between text-[10px] font-black uppercase"><span className="text-slate-500 font-bold">Logrado: {format(data.logrado)}</span><span className={data.falta > 0 ? 'text-rose-500 font-black' : 'text-emerald-500 font-black'}>{data.falta > 0 ? `Falta: ${format(data.falta)}` : '¡Protegido! ✓'}</span></div>
+                </div>
+            );
+        };
+
+        const AuditCard = ({ label, nom, fut, color, sub }) => {
+            const styles = {
+                blue: "text-blue-400 border-blue-500/20 bg-blue-500/5",
+                emerald: "text-emerald-400 border-emerald-500/20 bg-emerald-500/5",
+                amber: "text-amber-400 border-amber-500/20 bg-amber-500/5",
+                indigo: "text-indigo-400 border-indigo-500/20 bg-indigo-500/5"
+            };
+            const format = (v) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(v);
+            return (
+                <div className={`p-8 rounded-[2.5rem] border ${styles[color]} text-center group transition-all hover:scale-[1.03] shadow-lg relative overflow-hidden`}>
+                    <p className="text-[10px] font-black text-slate-500 uppercase mb-6 tracking-widest">{label}</p>
+                    <div className="space-y-6">
+                        <div><p className="text-[8px] font-black text-slate-500 uppercase mb-1">Valor Nominal</p><p className="text-lg font-black text-white">{format(nom)}</p></div>
+                        <div className="pt-4 border-t border-white/5"><p className="text-[8px] font-black text-slate-500 uppercase mb-1">Se Convierte En</p><p className="text-2xl font-black">{format(fut)}</p></div>
+                    </div>
+                    {sub && <span className="absolute bottom-3 left-0 right-0 text-[7px] font-black uppercase opacity-40">{sub}</span>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
